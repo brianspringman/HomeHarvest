@@ -8,6 +8,7 @@ Writes a CSV (open_houses_<date>.csv) with one row per matching listing.
 Open house times are converted to the property's local timezone.
 """
 
+import re
 from datetime import date, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -15,10 +16,57 @@ import pandas as pd
 
 from homeharvest import scrape_property
 
-# --- Edit these two values ---
-LOCATION = "Charlotte, NC"           # metro area, city, ZIP, or address
-TARGET_DATE = date(2026, 5, 16)    # the date you want open houses for
+# --- Edit these values ---
+LOCATION = "Charlotte, NC"            # metro area, city, ZIP, or address
+TARGET_DATE = date(2026, 5, 16)       # the date you want open houses for
+EXCLUDE_NEW_CONSTRUCTION = True       # skip listings flagged as new construction
+EXCLUDE_AGENCIES = [                  # case/punctuation-insensitive substring match
+    "Helen Adams",
+    "Christie's",
+    "Sotheby's",
+]
 # -----------------------------
+
+
+def _normalize(s: str | None) -> str:
+    """Lowercase, strip punctuation, collapse whitespace — for substring matching."""
+    if not s:
+        return ""
+    s = re.sub(r"[^\w\s]", "", s.lower())
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _is_new_construction(p) -> bool:
+    if p.new_construction:
+        return True
+    if p.flags and p.flags.is_new_construction:
+        return True
+    return False
+
+
+def _agency_names(p) -> list[str]:
+    """Broker, office, and agent names from a property's advertisers block."""
+    names = []
+    if p.advertisers:
+        adv = p.advertisers
+        if adv.broker and adv.broker.name:
+            names.append(adv.broker.name)
+        if adv.office and adv.office.name:
+            names.append(adv.office.name)
+        if adv.agent and adv.agent.name:
+            names.append(adv.agent.name)
+    return names
+
+
+def _matches_excluded_agency(p, normalized_terms: list[str]) -> bool:
+    if not normalized_terms:
+        return False
+    for raw_name in _agency_names(p):
+        name = _normalize(raw_name)
+        for term in normalized_terms:
+            if term and term in name:
+                return True
+    return False
 
 
 def _to_local(dt: datetime | None, tz_name: str | None) -> datetime | None:
@@ -70,6 +118,10 @@ def open_houses_on(properties, target_date: date) -> list[dict]:
                 "open_house_start": start.strftime("%Y-%m-%d %H:%M:%S") if start else None,
                 "open_house_end": end.strftime("%Y-%m-%d %H:%M:%S") if end else None,
                 "time_zone": oh.time_zone,
+                "broker_name": p.advertisers.broker.name if p.advertisers and p.advertisers.broker else None,
+                "office_name": p.advertisers.office.name if p.advertisers and p.advertisers.office else None,
+                "agent_name": p.advertisers.agent.name if p.advertisers and p.advertisers.agent else None,
+                "new_construction": _is_new_construction(p),
                 "mls_id": p.mls_id,
                 "property_url": str(p.property_url) if p.property_url else None,
             })
@@ -85,6 +137,17 @@ def main():
         return_type="pydantic",
     )
     print(f"  {len(properties)} listings fetched")
+
+    if EXCLUDE_NEW_CONSTRUCTION:
+        before = len(properties)
+        properties = [p for p in properties if not _is_new_construction(p)]
+        print(f"  excluded {before - len(properties)} new construction listings")
+
+    if EXCLUDE_AGENCIES:
+        excludes_norm = [_normalize(t) for t in EXCLUDE_AGENCIES if t]
+        before = len(properties)
+        properties = [p for p in properties if not _matches_excluded_agency(p, excludes_norm)]
+        print(f"  excluded {before - len(properties)} listings by agency match ({', '.join(EXCLUDE_AGENCIES)})")
 
     rows = open_houses_on(properties, TARGET_DATE)
     df = pd.DataFrame(rows)
