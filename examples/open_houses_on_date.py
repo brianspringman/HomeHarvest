@@ -5,9 +5,9 @@ and render them on an interactive map color-coded by current time.
 Edit LOCATION and TARGET_DATE below, then run:
     python open_houses_on_date.py
 
-Writes two files into <repo_root>/open-house-list/:
-    open_houses_<date>.csv   — one row per matching listing
-    open_houses_<date>.html  — Leaflet map with green/yellow/red house markers
+Writes (and overwrites on each run) two files into <repo_root>/open-house-list/:
+    open_houses.csv   — one row per matching listing
+    open_houses.html  — Leaflet map with green/yellow/red house markers
 
 Open house times are in the property's local timezone.
 """
@@ -27,7 +27,7 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 
 # --- Edit these values ---
 LOCATION = "Charlotte, NC"            # metro area, city, ZIP, or address
-TARGET_DATE = date(2026, 5, 16)       # the date you want open houses for
+TARGET_DATE = date(2026, 5, 13)       # the date you want open houses for
 EXCLUDE_NEW_CONSTRUCTION = True       # skip listings flagged as new construction
 EXCLUDE_AGENCIES = [                  # case/punctuation-insensitive substring match
     "Helen Adams",
@@ -316,9 +316,8 @@ def main():
     rows = open_houses_on(properties, TARGET_DATE)
     df = pd.DataFrame(rows)
 
-    stem = f"open_houses_{TARGET_DATE.isoformat()}"
-    csv_path = OUTPUT_DIR / f"{stem}.csv"
-    html_path = OUTPUT_DIR / f"{stem}.html"
+    csv_path = OUTPUT_DIR / "open_houses.csv"
+    html_path = OUTPUT_DIR / "open_houses.html"
 
     df.to_csv(csv_path, index=False)
     html_path.write_text(generate_map_html(rows, TARGET_DATE), encoding="utf-8")
