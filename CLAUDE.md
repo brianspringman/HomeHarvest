@@ -62,3 +62,15 @@ When adding a new filter, decide upfront whether the API supports it. Server-sid
 ### Exceptions
 
 Defined in `homeharvest/exceptions.py`: `InvalidListingType`, `InvalidDate`, `AuthenticationError` (the last carries the offending `response` object). User input validation raises these from `utils.py`.
+
+## Examples / personal workflow
+
+The `examples/` directory holds scripts that exercise the library for a recurring open-house workflow:
+
+- `open_houses_on_date.py` — scrapes for-sale listings with an open house on `TARGET_DATE` (edit the constants at the top), filters out new construction and a configurable list of agencies, and writes three artifacts into `<repo_root>/open-house-list/`:
+  - `open_houses.csv` (one row per listing)
+  - `open_houses.html` (self-contained Leaflet map)
+  - `open_houses_wp.html` (WordPress-embeddable fragment of the same map)
+- `publish_to_wordpress.py` — POSTs the `_wp` fragment to a WordPress page via `wp-json/wp/v2/pages/{id}`. Credentials/page id come from `~/.wp_open_houses.json` (outside the repo and OneDrive). Run order: scrape script first, then publish.
+
+**WordPress wpautop gotcha.** WordPress runs `wpautop()` on REST-API content, which inserts `<p>`/`<br />` tags around `<script>` and `<style>` blocks and breaks the embedded Leaflet map. `publish_to_wordpress.py` wraps the fragment in Gutenberg `<!-- wp:html -->…<!-- /wp:html -->` block delimiters before sending — the block parser treats that as a Custom HTML block and skips wpautop. Don't strip the wrapper. If the map ever publishes blank again, re-fetch the rendered page source and check whether `<p>` tags reappeared inside the script — that's the same failure mode.
