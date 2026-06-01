@@ -347,6 +347,14 @@ Property
 * Only available when using return_type='pydantic'
 ```
 
+### Examples
+
+The `examples/` directory contains scripts built on top of `scrape_property`:
+
+- `price_of_land.py` — pulls land listings and reports a $/acre summary.
+- `open_houses_on_date.py` — finds for-sale listings with an open house on a given date and writes `open-house-list/open_houses.csv` plus two Leaflet map fragments (`open_houses.html` for standalone viewing, `open_houses_wp.html` for embedding in WordPress).
+- `publish_to_wordpress.py` — POSTs the WordPress fragment to a private page via the REST API. Reads credentials from `~/.wp_open_houses.json` (kept out of the repo). Run after `open_houses_on_date.py` to refresh the live page.
+
 ### Exceptions
 The following exceptions may be raised when using HomeHarvest:
 
