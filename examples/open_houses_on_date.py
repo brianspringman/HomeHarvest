@@ -28,7 +28,7 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 
 # --- Edit these values ---
 LOCATION = "Charlotte, NC"            # metro area, city, ZIP, or address
-TARGET_DATE = date(2026, 5, 16)       # the date you want open houses for
+TARGET_DATE = date(2026, 6, 6)       # the date you want open houses for
 EXCLUDE_NEW_CONSTRUCTION = True       # skip listings flagged as new construction
 EXCLUDE_AGENCIES = [                  # case/punctuation-insensitive substring match
     "Helen Adams",
@@ -131,7 +131,9 @@ def open_houses_on(properties, target_date: date) -> list[dict]:
                 "time_zone": oh.time_zone,
                 "broker_name": p.advertisers.broker.name if p.advertisers and p.advertisers.broker else None,
                 "office_name": p.advertisers.office.name if p.advertisers and p.advertisers.office else None,
+                "office_email": p.advertisers.office.email if p.advertisers and p.advertisers.office else None,
                 "agent_name": p.advertisers.agent.name if p.advertisers and p.advertisers.agent else None,
+                "agent_email": p.advertisers.agent.email if p.advertisers and p.advertisers.agent else None,
                 "new_construction": _is_new_construction(p),
                 "latitude": p.latitude,
                 "longitude": p.longitude,
